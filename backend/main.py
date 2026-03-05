@@ -43,38 +43,33 @@ app.include_router(analytics.router)
 async def health():
     return {"status": "ok", "app": "TalentLens", "version": "1.0.0"}
 
-# ── Serve Frontend Static Files ────────────────────────────────────────────────
-FRONTEND_DIR = os.path.join(os.path.dirname(__file__), "..", "frontend")
+# ── Serve Frontend ─────────────────────────────────────────────────────────────
+FRONTEND_DIR = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "frontend"))
+STATIC_DIR   = os.path.join(FRONTEND_DIR, "static")
 
-if os.path.exists(FRONTEND_DIR):
-    # Mount static assets
-    static_dir = os.path.join(FRONTEND_DIR, "static")
-    if os.path.exists(static_dir):
-        app.mount("/static", StaticFiles(directory=static_dir), name="static")
+print(f"📁 Frontend directory: {FRONTEND_DIR}")
+print(f"📁 Static directory:   {STATIC_DIR}")
+print(f"   Frontend exists: {os.path.exists(FRONTEND_DIR)}")
+print(f"   Static exists:   {os.path.exists(STATIC_DIR)}")
 
-    # Serve HTML pages
-    @app.get("/", response_class=FileResponse)
-    async def serve_index():
-        return FileResponse(os.path.join(FRONTEND_DIR, "index.html"))
+# Serve HTML pages
+@app.get("/", response_class=FileResponse)
+async def serve_index():
+    return FileResponse(os.path.join(FRONTEND_DIR, "index.html"))
 
-    @app.get("/{page}.html", response_class=FileResponse)
-    async def serve_page(page: str):
-        path = os.path.join(FRONTEND_DIR, f"{page}.html")
-        if os.path.exists(path):
-            return FileResponse(path)
-        return FileResponse(os.path.join(FRONTEND_DIR, "index.html"))
+@app.get("/{page}.html", response_class=FileResponse)
+async def serve_page(page: str):
+    path = os.path.join(FRONTEND_DIR, f"{page}.html")
+    if os.path.exists(path):
+        return FileResponse(path)
+    return FileResponse(os.path.join(FRONTEND_DIR, "index.html"))
 
-    # Catch-all route for client-side routing (SPA)
-    @app.get("/{full_path:path}", response_class=FileResponse)
-    async def serve_spa(full_path: str):
-        # Don't serve API routes as HTML
-        if full_path.startswith("api/"):
-            return JSONResponse(status_code=404, content={"detail": "Not Found"})
-        
-        # Check if file exists in frontend directory
-        file_path = os.path.join(FRONTEND_DIR, full_path)
-        if os.path.isfile(file_path):
-            return FileResponse(file_path)
-        
-        # Default to index.html for client-side routing
-        return FileResponse(os.path.join(FRONTEND_DIR, "index.html"))
+# ── Mount Static Files LAST ────────────────────────────────────────────────────
+# In FastAPI, app.mount() acts as a catch-all for the given prefix.
+# It must be registered AFTER all @app.get() routes so it doesn't conflict.
+# The /static mount handles all /static/... requests (JS, CSS, images).
+if os.path.exists(STATIC_DIR):
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+    print("✅ Static files mounted at /static")
+else:
+    print("⚠️  Static directory not found, static files will not be served!")

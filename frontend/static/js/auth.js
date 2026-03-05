@@ -1,49 +1,15 @@
 /**
- * TalentLens – JWT Authentication
- * Uses backend JWT tokens instead of Firebase
+ * TalentLens – Firebase Authentication Helpers
  */
+import { auth } from "./firebase.js";
+import { signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
 /**
- * Login user with username and password
+ * Logout user — signs out from Firebase and clears localStorage
  */
-export const loginUser = async (username, password, expectedRole = "admin") => {
-  try {
-    const response = await fetch("/api/admin/login", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        username: username,
-        password: password,
-      }),
-    });
-
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.detail || "Login failed");
-    }
-
-    const data = await response.json();
-    const token = data.access_token;
-
-    // Store token and user info
-    localStorage.setItem("tl_token", token);
-    localStorage.setItem("tl_user", username);
-    localStorage.setItem("tl_role", "admin");
-
-    // Redirect to dashboard
-    window.location.href = "/dashboard.html";
-
-    return { token, username };
-  } catch (error) {
-    console.error("Login Error:", error);
-    throw error;
-  }
-};
-
 export const logoutUser = async () => {
   try {
+    await signOut(auth);
     localStorage.removeItem("tl_token");
     localStorage.removeItem("tl_user");
     localStorage.removeItem("tl_role");
@@ -51,14 +17,6 @@ export const logoutUser = async () => {
   } catch (error) {
     console.error("Logout Error:", error);
     throw error;
-  }
-};
-
-export const redirectBasedOnRole = (role) => {
-  if (role === "admin") {
-    window.location.href = "/dashboard.html";
-  } else {
-    window.location.href = "/login.html";
   }
 };
 

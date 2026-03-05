@@ -1,9 +1,8 @@
 """
 TalentLens – Candidate Management Routes
 """
-from fastapi import APIRouter, HTTPException, Depends, Query
+from fastapi import APIRouter, HTTPException, Query
 from typing import Optional
-from auth import verify_token
 import firebase_service as fs
 
 router = APIRouter(prefix="/api/candidates", tags=["Candidates"])
@@ -14,7 +13,7 @@ async def list_candidates(
     score_min:    float           = Query(0, ge=0, le=100),
     job_role_id:  Optional[str]   = Query(None),
     skill:        Optional[str]   = Query(None),
-    _: dict = Depends(verify_token),
+
 ):
     candidates = fs.get_all_candidates(
         score_min    = score_min,
@@ -27,7 +26,7 @@ async def list_candidates(
 
 
 @router.get("/{candidate_id}")
-async def get_candidate(candidate_id: str, _: dict = Depends(verify_token)):
+async def get_candidate(candidate_id: str):
     candidate = fs.get_candidate_by_id(candidate_id)
     if not candidate:
         raise HTTPException(status_code=404, detail="Candidate not found")

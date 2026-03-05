@@ -1,5 +1,10 @@
-import { loginUser, logoutUser } from "./auth.js";
-import "./role-check.js";
+/**
+ * TalentLens – Login Page Logic
+ * 
+ * NO auth guard runs here. Redirect only after successful login.
+ */
+import { auth } from "./firebase.js";
+import { signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
 document.addEventListener("DOMContentLoaded", () => {
   const adminTab = document.getElementById("adminTab");
@@ -41,10 +46,11 @@ document.addEventListener("DOMContentLoaded", () => {
   adminTab.addEventListener("click", () => switchTab("admin"));
   candidateTab.addEventListener("click", () => switchTab("candidate"));
 
+  // ── Email/Password Login ─────────────────────────────────────────────────
   loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();
 
-    const username = emailInput.value.trim();
+    const email = emailInput.value.trim();
     const password = passwordInput.value;
 
     loginBtn.textContent = "Signing in...";
@@ -52,9 +58,19 @@ document.addEventListener("DOMContentLoaded", () => {
     loginError.classList.add("hidden");
 
     try {
-      await loginUser(username, password, currentRole);
-      // Redirection is handled in auth.js
+      await signInWithEmailAndPassword(auth, email, password);
+
+      // Store role info
+      localStorage.setItem("tl_role", currentRole);
+
+      // Redirect after successful login
+      if (currentRole === "admin") {
+        window.location.href = "/dashboard.html";
+      } else {
+        window.location.href = "/upload.html";
+      }
     } catch (error) {
+      console.error("Login Error:", error);
       loginError.textContent =
         error.message || "Login failed. Please try again.";
       loginError.classList.remove("hidden");

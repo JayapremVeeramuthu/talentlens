@@ -1,87 +1,62 @@
 /**
- * TalentLens – Role & Authentication Check
- * Checks JWT token validity on page load
+ * TalentLens – Auth Guard (Protected Pages Only)
+ * 
+ * This file must ONLY be loaded on protected pages:
+ *   - dashboard.html
+ *   - upload.html
+ *   - candidates.html
+ *   - candidate_detail.html
+ *   - jobs.html
+ * 
+ * Do NOT load this on login.html (causes redirect loop).
  */
-import { logoutUser } from "./auth.js";
+import { auth } from "./firebase.js";
+import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
-// Page requirements
-const adminPages = [
-  "/dashboard.html",
-  "/candidates.html",
-  "/candidate_detail.html",
-  "/jobs.html",
-];
-const authPages = ["/login.html"]; // Pages where logged-in user shouldn't be
+// ── Auth State Listener ──────────────────────────────────────────────────────
+// Firebase will fire this callback once auth state is determined.
+// If user is null → not logged in → redirect to login.
+// If user exists → logged in → stay on page.
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    // User is logged in — update UI
+    console.log("Authenticated:", user.email);
+    localStorage.setItem("tl_user", user.email);
 
-export const checkAuthAndRole = () => {
-  return new Promise((resolve) => {
-    const currentPath = window.location.pathname;
-    const token = localStorage.getItem("tl_token");
-    const user = localStorage.getItem("tl_user");
+    // Update sidebar/header user display
+    const sidebarEl = document.getElementById("sidebarUser");
+    const headerEl = document.getElementById("headerUser");
+    if (sidebarEl) sidebarEl.textContent = user.email;
+    if (headerEl) headerEl.textContent = user.email;
+  } else {
+    // No user → redirect to login
+    console.log("Not authenticated, redirecting to login.");
+    window.location.href = "/login.html";
+  }
+});
 
-    // Check if trying to access auth page while logged in
-    if (token && (authPages.includes(currentPath) || currentPath === "/")) {
-      window.location.href = "/dashboard.html";
-      return;
-    }
-
-    // Check if logged in
-    if (!token) {
-      // User is not signed in
-      if (!authPages.includes(currentPath) && currentPath !== "/") {
-        window.location.href = "/login.html";
-      }
-      resolve(null);
-      return;
-    }
-
-    // Verify token is valid by calling backend
-    fetch("/api/admin/me", {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    })
-      .then(async (response) => {
-        if (response.ok) {
-          const userData = await response.json();
-          resolve({ user: userData.user.username, role: userData.user.role });
-        } else {
-          // Token is invalid
-          localStorage.removeItem("tl_token");
-          localStorage.removeItem("tl_user");
-          localStorage.removeItem("tl_role");
-          if (!authPages.includes(currentPath) && currentPath !== "/") {
-            window.location.href = "/login.html";
-          }
-          resolve(null);
-        }
-      })
-      .catch((error) => {
-        console.error("Error verifying token:", error);
-        localStorage.removeItem("tl_token");
-        localStorage.removeItem("tl_user");
-        localStorage.removeItem("tl_role");
-        if (!authPages.includes(currentPath) && currentPath !== "/") {
-          window.location.href = "/login.html";
-        }
-        resolve(null);
-      });
-  });
-};
-
-// Global logout hook
+// ── Logout Button ────────────────────────────────────────────────────────────
 document.addEventListener("DOMContentLoaded", () => {
   const logoutBtn = document.getElementById("logoutBtn");
   if (logoutBtn) {
     logoutBtn.addEventListener("click", async () => {
-      logoutUser();
+      await signOut(auth);
+      localStorage.removeItem("tl_token");
+      localStorage.removeItem("tl_user");
+      localStorage.removeItem("tl_role");
+      window.location.href = "/login.html";
     });
   }
 });
 
+// ── Global helper for app.js ─────────────────────────────────────────────────
 window.getCurrentUserEmail = () => {
   return localStorage.getItem("tl_user") || "Admin";
 };
 
-// Auto-run if not on login page
-checkAuthAndRole();
+window.getFirebaseToken = async () => {
+  if (auth.currentUser) {
+    return await auth.currentUser.getIdToken();
+  }
+  return null;
+};

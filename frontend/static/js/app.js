@@ -19,10 +19,8 @@ async function authHeader() {
 }
 
 function checkAuth() {
-  if (!getToken()) {
-    window.location.href = '/login.html';
-  }
-  // Populate sidebar user
+  // Redirection is handled asynchronously by role-check.js
+  // This function now only handles UI population
   const el = document.getElementById('sidebarUser') || document.getElementById('headerUser');
   if (el) el.textContent = getUser();
 }

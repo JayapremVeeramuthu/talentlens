@@ -10,8 +10,7 @@ from resume_processor import extract_resume_text
 from skill_extractor import extract_skills
 from skill_matcher import match_skills
 import firebase_service as fs
-from auth import verify_token
-from fastapi import APIRouter, File, UploadFile, Form, HTTPException, Depends
+from fastapi import APIRouter, File, UploadFile, Form, HTTPException
 
 router = APIRouter(prefix="/api", tags=["Upload"])
 
@@ -25,7 +24,7 @@ async def upload_resume(
     education: str     = Form(""),
     experience: str    = Form(""),
     job_role_id: str   = Form(...),
-    user: dict         = Depends(verify_token),
+
 ):
     # ── Validate file type ──────────────────────────────────────────────────
     if not resume.filename.lower().endswith(".pdf"):
@@ -89,7 +88,7 @@ async def upload_resume(
         "file_hash":       file_hash,
         "skill_categories": by_category,
         "extraction_method": extraction["method"],
-        "uid":             user["uid"],
+
     }
     candidate_id = fs.save_candidate(candidate_data)
 

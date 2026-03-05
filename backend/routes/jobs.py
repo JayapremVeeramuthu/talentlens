@@ -1,10 +1,10 @@
 """
 TalentLens – Job Role Management Routes
 """
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException
 from typing import List
 from models import JobRoleCreate, JobRoleResponse
-from auth import verify_token
+
 import firebase_service as fs
 
 router = APIRouter(prefix="/api/jobs", tags=["Job Roles"])
@@ -17,7 +17,7 @@ async def list_job_roles():
 
 
 @router.post("", response_model=dict)
-async def create_job_role(body: JobRoleCreate, _: dict = Depends(verify_token)):
+async def create_job_role(body: JobRoleCreate):
     data   = body.model_dump()
     job_id = fs.save_job_role(data)
     return {"id": job_id, **data}
@@ -32,7 +32,7 @@ async def get_job_role(job_id: str):
 
 
 @router.put("/{job_id}", response_model=dict)
-async def update_job_role(job_id: str, body: JobRoleCreate, _: dict = Depends(verify_token)):
+async def update_job_role(job_id: str, body: JobRoleCreate):
     data    = body.model_dump()
     updated = fs.update_job_role(job_id, data)
     if not updated:
@@ -41,7 +41,7 @@ async def update_job_role(job_id: str, body: JobRoleCreate, _: dict = Depends(ve
 
 
 @router.delete("/{job_id}")
-async def delete_job_role(job_id: str, _: dict = Depends(verify_token)):
+async def delete_job_role(job_id: str):
     deleted = fs.delete_job_role(job_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Job role not found")
